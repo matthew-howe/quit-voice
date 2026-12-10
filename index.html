@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quit voice</title>
+<meta name="claude:search" content="A personal focus tool to keep open beside online poker tables. When the urge to quit a session, drift or relapse shows up, it walks through naming the urge, a timed delay, and a checklist of pre-approved exits, then shows a rotating card of the owner's own journal lines. It also tracks clean days, the session clock with breaks, and an urge log. Dark felt-green and white card styling, like a dealer's table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: steady, direct, like a coach at the rail. No hype.
+   IDEA: a poker table: felt, a white card dealt to you, a red chip as the one accent.
+   PICTURE: the big "what's happening" card with the live delay timer.
+   COLOUR+TYPE: felt green field, white card, chip red accent; Archivo 800 + 400.
+   LAYOUT: one column on phones; on wide screens the protocol card left, side rail right. */
+:root{color-scheme:light dark;--felt:light-dark(#0f4a36,#0a2a1f);--felt2:light-dark(#0c3d2c,#07211a);--card:light-dark(#ffffff,#142a22);--ink:light-dark(#10201a,#e9f1ec);--mute:light-dark(#4d6359,#9bb3a8);--line:light-dark(#d9e3de,#25443a);--chip:#d7263d;--ok:#1f9d63;--on:#f4f8f6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--felt);color:var(--on);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--chip);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px) 48px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+.top h1{font-size:clamp(32px,5vw,48px)}
+.top p{margin:6px 0 0;color:#cfe3d9;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);color:var(--ink);border-radius:18px;padding:clamp(18px,2.5vw,28px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.card+.card{margin-top:20px}
+.card h2{font-size:24px;margin-bottom:12px}
+.card h3{font-size:17px;margin:18px 0 8px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.pick{grid-template-columns:minmax(0,1fr)}}
+.pick button{background:transparent;border:2px solid var(--line);color:var(--ink);text-align:left;padding:12px 14px;min-height:64px;line-height:1.3}
+.pick button.on{border-color:var(--chip);background:color-mix(in srgb,var(--chip) 10%,transparent)}
+.pick b{display:block;font-size:17px}
+.steps{list-style:none;padding:0;margin:16px 0 0;counter-reset:s}
+.steps>li{position:relative;padding:0 0 18px 44px;counter-increment:s}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--chip);color:#fff;font-weight:800;display:grid;place-items:center;font-size:15px}
+.say{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.15}
+.timer{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px}
+.clock{font-size:clamp(40px,7vw,64px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--chip);transition:width .5s}
+.btn{background:var(--chip);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--chip);flex:none}
+.verdict{margin-top:12px;padding:14px 16px;border-radius:12px;font-weight:600}
+.verdict.no{background:color-mix(in srgb,var(--chip) 12%,transparent);border-left:5px solid var(--chip)}
+.verdict.yes{background:color-mix(in srgb,var(--ok) 14%,transparent);border-left:5px solid var(--ok)}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>That's the quit voice.</h1>
+      <p>It's an urge, not a reason. Same voice as the weed. Open this, follow the steps, sit back down.</p>
+    </div>
+  </header>
+  <div id="app"><p>Loading…</p></div>
+</div>
+<style>
+.quote{background:var(--felt2);color:var(--on);border-radius:18px;padding:24px;position:relative}
+.quote blockquote{margin:0;font-size:clamp(20px,2.6vw,26px);font-weight:800;line-height:1.2}
+.quote .tag{font-size:13px;color:#a9cbbb;margin-top:10px}
+.quote button{background:rgba(255,255,255,.12);color:var(--on);margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(26px,4vw,34px);line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.phase{margin-top:12px;font-size:15px}
+.log{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.log td,.log th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.log th{color:var(--mute);font-weight:600}
+select,input[type=number],input[type=date],textarea{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:8px 10px;min-height:44px}
+textarea{width:100%;min-height:120px;resize:vertical}
+.tally{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tally span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+{
+const {useState,useEffect,useMemo,useRef}=React;
+const html=htm.bind(React.createElement);
+
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+
+const SITUATIONS={
+  quit:{label:"I want to stop the session",sub:"Excuses showing up",
+    say:"That's the quit voice. It's an urge, not a reason.",
+    steps:["Name it out loud or in your head: “quit voice.”","Don't argue with it. Delay: start the timer below and play until it ends.","When it ends, check the exits. If none apply, keep playing."],delay:10},
+  drift:{label:"I'm unfocused",sub:"Autopilot, tabbing out, foggy",
+    say:"The best player is the most present player.",
+    steps:["Drop a table. Fewer tables, full attention.","Stand up, water, 5 slow breaths. No phone.","Pick one focus point for the next 100 hands and write it in the log."],delay:5},
+  craving:{label:"Craving",sub:"Weed, games, scrolling",
+    say:"Be aware of how you're sliding into the costumes of addiction.",
+    steps:["Name the trigger: tired, stressed, wanting a reward, or riding momentum?","Urges peak and pass. Start the timer and wait it out.","Remember: “I only thought it helped because I'm addicted to it.”"],delay:10},
+  loss:{label:"I just lost a big pot",sub:"Tilt risk, feeling the downswing",
+    say:"You are always going to be a victim of variance to some degree.",
+    steps:["Check your tilt: clicking fast? Replaying the hand? If yes, that's an approved exit.","If not, sit out one orbit. Breathe.","Tag the hand for review. Results aren't the job. Decisions are."],delay:3}
+};
+
+const EXITS=[
+  ["stop","I hit my stop-loss for this session"],
+  ["tilt","I failed the tilt check (angry clicking, replaying hands)"],
+  ["life","A real outside need (Emma, a call, an emergency)"],
+  ["body","A physical problem: headache, or can't focus even after a break"]
+];
+
+const QUOTES=[
+  ["Let your mind be like an ocean, so a pebble makes a tiny disruption, rather than a puddle where the whole thing splashes.","Mind"],
+  ["Make the ego look at itself, even if it doesn't like what it finds.","Ego"],
+  ["Feeling like you have to be the best is a very fragile place to be.","Ego"],
+  ["Don't attach your identity to your results.","Ego"],
+  ["Let the emotions in, but don't let them overwhelm you.","Mind"],
+  ["You don't lack motivation, you lack clarity.","Mind"],
+  ["Look at things you don't want to, including yourself. There's no growth without suffering.","Hardship"],
+  ["You get real dark, and then it's like: I have to move.","Hardship"],
+  ["Steel can't be hardened unless it's hammered.","Hardship"],
+  ["Remember this moment; everything is contained within it.","Presence"],
+  ["What did you do today, and did you enjoy that time? Life is every day.","Presence"],
+  ["Be aware of how you're sliding into the costumes of addiction.","Habits"],
+  ["It's easy for addiction momentum to snowball invisibly.","Habits"],
+  ["I always say this is the last day, and then the next day becomes that.","Habits"],
+  ["Becoming free will be the best experience of your life.","Habits"],
+  ["There's something better than those doped-out days.","Habits"],
+  ["There's a happiness I forgot existed. Face the fear of success.","Habits"],
+  ["The longer you go without doing it, the harder it is to snap back in.","Habits"],
+  ["Go do it now, not tomorrow, because you're never going to do it.","Habits"],
+  ["The greatest threat to success is boredom.","Habits"],
+  ["Expect and tolerate boredom.","Habits"],
+  ["If you want something so badly you'd give your life for it, then you have your whole life to try to get it.","Habits"],
+  ["The best player is the most present player.","Poker"],
+  ["What most people describe as A-game poker is B-game poker.","Poker"],
+  ["The next session isn't played until the previous one has been reviewed.","Poker"],
+  ["Count your mistakes each session: it measures the distance to your true potential.","Poker"],
+  ["There's a chance I'm a losing player, and it's not always variance. Sometimes it's you.","Poker"],
+  ["You either win or get very motivated: the silver lining of a downswing.","Poker"],
+  ["Think in terms of EV to avoid being results-oriented.","Poker"],
+  ["Better to spend 10 hours on 1 spot than 10 hours on 10 spots.","Poker"],
+  ["Mental game, sleep, eating and friends are a very real part of EV.","Poker"],
+  ["Lead your opponent into a deep, dark forest where there's only one way out.","Poker"],
+  ["Do the things you want in life before they become a dream you once had.","Work"],
+  ["Only you can make the stuff you're going to make, so make it.","Work"],
+  ["There are too many things in the world to pay attention to everything. Focus on what's truly important to you.","Focus"],
+  ["Nothing changes if nothing changes. Progress is more important than ego.","Focus"],
+  ["Don't let adrenaline make it personal. Your attention and mood are your greatest assets.","Focus"],
+  ["I can see the horizon, but it's hard to jump on the bike and ride into the sunset.","Yours"],
+  ["I figured out how to see the grass on the other side, and not just the grass but the whole yard. It's a nice yard.","Yours"]
+];
+
+const TRIGGERS=["Tired","Stressed","Wanting a reward","Riding momentum","Bored","After a loss","Other"];
+const KINDS=["Quit session","Unfocused","Weed","Games","Scrolling","Tilt"];
+
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function daysSince(s){if(!s)return 0;const [y,m,d]=s.split("-").map(Number);const a=new Date(y,m-1,d);const n=new Date();const b=new Date(n.getFullYear(),n.getMonth(),n.getDate());return Math.max(0,Math.round((b-a)/864e5))}
+function fmt(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+":"+String(m).padStart(2,"0"):m)+":"+String(s).padStart(2,"0")}
+function useTick(on){const [,set]=useState(0);useEffect(()=>{if(!on)return;const t=setInterval(()=>set(x=>x+1),1000);return()=>clearInterval(t)},[on])}
+
+function Protocol(){
+  const [sit,setSit]=useState(null);
+  const [end,setEnd]=useState(null);
+  const [len,setLen]=useState(0);
+  const [exits,setExits]=useState({});
+  useTick(!!end);
+  const s=sit&&SITUATIONS[sit];
+  const left=end?Math.max(0,(end-Date.now())/1000):0;
+  const done=end&&left<=0;
+  const start=()=>{const sec=s.delay*60;setLen(sec);setEnd(Date.now()+sec*1000)};
+  const choose=k=>{setSit(k);setEnd(null);setExits({})};
+  const anyExit=Object.values(exits).some(Boolean);
+  return html`<section class="card" aria-labelledby="p-h">
+    <h2 id="p-h">What's happening?</h2>
+    <div class="pick">${Object.entries(SITUATIONS).map(([k,v])=>html`
+      <button key=${k} class=${sit===k?"on":""} onClick=${()=>choose(k)} aria-pressed=${sit===k}>
+        <b>${v.label}</b><span class="mute small">${v.sub}</span></button>`)}
+    </div>
+    ${s?html`<div style=${{marginTop:"22px"}}>
+      <p class="say">${s.say}</p>
+      <ol class="steps">${s.steps.map((t,i)=>html`<li key=${i}>${t}</li>`)}</ol>
+      <div class="timer">
+        <div class="clock" aria-live="polite">${end?fmt(left):fmt(s.delay*60)}</div>
+        ${!end?html`<button class="btn" onClick=${start}>Start ${s.delay}-minute delay</button>`
+          :done?html`<span><b>Delay done.</b> Is the urge still there? Check the exits.</span>`
+          :html`<button class="ghost" onClick=${()=>setEnd(null)}>Reset</button>`}
+      </div>
+      ${end?html`<div class="bar"><i style=${{width:(100-left/len*100)+"%"}}></i></div>`:null}
+      <h3>Pre-approved exits</h3>
+      <p class="mute small" style=${{margin:"0 0 4px"}}>Stopping early is only allowed for one of these. Anything else is the quit voice.</p>
+      ${EXITS.map(([k,t])=>html`<label class="check" key=${k}>
+        <input type="checkbox" checked=${!!exits[k]} onChange=${e=>setExits({...exits,[k]:e.target.checked})}/>
+        <span>${t}</span></label>`)}
+      <div class=${"verdict "+(anyExit?"yes":"no")}>${anyExit
+        ?"Approved exit. Log the session, tag 3 hands, close properly. Shower, then evening."
+        :"None of these apply. Not an exit. Sit back down and play the next 100 hands."}</div>
+    </div>`:html`<p class="mute" style=${{marginTop:"16px"}}>Pick the one that fits. You'll get what to tell yourself, a short delay timer, and the exit check.</p>`}
+  </section>`;
+}
+
+function Session(){
+  const [st,setSt]=useState(()=>store.get("qv.session.v1",{start:null,planned:180}));
+  useEffect(()=>store.set("qv.session.v1",st),[st]);
+  useTick(!!st.start);
+  const el=st.start?(Date.now()-st.start)/1000:0;
+  const plan=st.planned*60;
+  const inCycle=el%3600;
+  const onBreak=st.start&&inCycle>=3000;
+  const nextBreak=onBreak?3600-inCycle:3000-inCycle;
+  return html`<section class="card" aria-labelledby="s-h">
+    <h2 id="s-h">Session clock</h2>
+    <div class="row">
+      <label class="small">Planned minutes <input type="number" min="15" step="15" value=${st.planned}
+        onChange=${e=>setSt({...st,planned:Math.max(15,+e.target.value||15)})} style=${{width:"100px",marginLeft:"6px"}}/></label>
+      ${st.start?html`<button class="ghost" onClick=${()=>setSt({...st,start:null})}>End session</button>`
+        :html`<button class="btn" onClick=${()=>setSt({...st,start:Date.now()})}>Start session</button>`}
+    </div>
+    ${st.start?html`<div style=${{marginTop:"14px"}}>
+      <div class="clock" style=${{fontSize:"44px"}}>${fmt(el)}<span class="mute small"> / ${fmt(plan)}</span></div>
+      <div class="bar"><i style=${{width:Math.min(100,el/plan*100)+"%"}}></i></div>
+      <p class="small" style=${{margin:"10px 0 0"}}>${el>=plan?html`<b>Planned time reached.</b> You can stop with a clean conscience.`
+        :onBreak?html`<b>Break.</b> Stand up, water, no phone, no couch. Back in ${fmt(nextBreak)}.`
+        :html`Next break in ${fmt(nextBreak)}. Until then, play.`}</p>
+    </div>`:html`<p class="mute small" style=${{marginTop:"10px"}}>50 minutes on, 10 off. Decide the length before you sit down.</p>`}
+  </section>`;
+}
+
+function Clean(){
+  const [d,setD]=useState(()=>store.get("qv.quit.v1","2026-12-10"));
+  useEffect(()=>store.set("qv.quit.v1",d),[d]);
+  const n=daysSince(d)+1;
+  const phase=n<=1?"Day 1. Withdrawal usually starts in the next 1–3 days. Plan easy evenings."
+    :n<=6?"Peak withdrawal window (days 2–6): irritability, restlessness, bad sleep. It's chemistry, not you. Lower the hour target, show up anyway."
+    :n<=14?"Most symptoms fade by day 14. Sleep is the last to settle."
+    :n<=30?"Past the hard part. Sleep can still be off for a few weeks. Watch the ‘I've earned one’ voice."
+    :"Over a month. This is who you are now. Keep the environment that got you here.";
+  return html`<section class="card" aria-labelledby="c-h">
+    <h2 id="c-h">Free since</h2>
+    <div class="row"><input type="date" value=${d} onChange=${e=>setD(e.target.value||todayStr())} aria-label="Quit date"/></div>
+    <div class="stats" style=${{marginTop:"12px"}}>
+      ${["Weed","Social media","Games"].map(t=>html`<div class="stat" key=${t}><b>${n}</b><span>${t} · day</span></div>`)}
+    </div>
+    <p class="phase">${phase}</p>
+  </section>`;
+}
+
+function Quote(){
+  const [i,setI]=useState(()=>Math.floor(Math.random()*QUOTES.length));
+  const q=QUOTES[i];
+  return html`<section class="quote" aria-label="A line from your journal">
+    <blockquote>${q[0]}</blockquote>
+    <div class="tag">From your journal · ${q[1]}</div>
+    <button onClick=${()=>setI((i+1+Math.floor(Math.random()*(QUOTES.length-1)))%QUOTES.length)}>Another one</button>
+  </section>`;
+}
+
+function Why(){
+  const [t,setT]=useState(()=>store.get("qv.why.v1","Play high-stakes PLO in New York.\nBe present with the people I love. Financial stress made me stop seeing them once. Not again.\nNever go back to the doped-out days.\nPlay poker I'm proud of."));
+  useEffect(()=>store.set("qv.why.v1",t),[t]);
+  return html`<section class="card" aria-labelledby="w-h">
+    <h2 id="w-h">Why I'm doing this</h2>
+    <textarea value=${t} onChange=${e=>setT(e.target.value)} aria-label="Your reasons"></textarea>
+    <p class="mute small" style=${{margin:"6px 0 0"}}>Edit freely. Saved in this browser.</p>
+  </section>`;
+}
+
+function Log(){
+  const [log,setLog]=useState(()=>store.get("qv.log.v1",[]));
+  const [kind,setKind]=useState(KINDS[0]);
+  const [trig,setTrig]=useState(TRIGGERS[0]);
+  useEffect(()=>store.set("qv.log.v1",log),[log]);
+  const add=out=>setLog([{t:Date.now(),kind,trig,out},...log].slice(0,500));
+  const week=log.filter(x=>Date.now()-x.t<7*864e5);
+  const held=week.filter(x=>x.out==="held").length;
+  const counts=useMemo(()=>{const c={};week.forEach(x=>c[x.trig]=(c[x.trig]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1])},[log]);
+  return html`<section class="card" aria-labelledby="l-h">
+    <h2 id="l-h">Urge log</h2>
+    <div class="row">
+      <select value=${kind} onChange=${e=>setKind(e.target.value)} aria-label="Urge">${KINDS.map(k=>html`<option key=${k}>${k}</option>`)}</select>
+      <select value=${trig} onChange=${e=>setTrig(e.target.value)} aria-label="Trigger">${TRIGGERS.map(k=>html`<option key=${k}>${k}</option>`)}</select>
+    </div>
+    <div class="row" style=${{marginTop:"8px"}}>
+      <button class="btn" onClick=${()=>add("held")}>I held</button>
+      <button class="ghost" onClick=${()=>add("gave")}>I gave in</button>
+    </div>
+    ${week.length?html`<p class="small" style=${{margin:"12px 0 0"}}><b>This week:</b> held ${held} of ${week.length}.</p>
+      <div class="tally">${counts.map(([k,v])=>html`<span key=${k}>${k} × ${v}</span>`)}</div>`:null}
+    ${log.length?html`<table class="log stack"><thead><tr><th>When</th><th>Urge</th><th>Trigger</th><th>Result</th></tr></thead><tbody>
+      ${log.slice(0,8).map(x=>html`<tr key=${x.t}><td>${new Date(x.t).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"})}</td><td>${x.kind}</td><td>${x.trig}</td><td>${x.out==="held"?"Held":"Gave in"}</td></tr>`)}
+      </tbody></table>
+      <button class="ghost small" style=${{marginTop:"10px"}} onClick=${()=>setLog(log.slice(1))}>Undo last</button>`
+      :html`<p class="mute small" style=${{marginTop:"10px"}}>Log each urge. After two weeks you'll see your own patterns.</p>`}
+  </section>`;
+}
+
+function App(){
+  return html`<div class="grid">
+    <div><${Protocol}/><div style=${{marginTop:"20px"}}><${Quote}/></div><div style=${{marginTop:"20px"}}><${Log}/></div></div>
+    <div><${Session}/><${Clean}/><${Why}/></div>
+  </div>`;
+}
+
+ReactDOM.createRoot(document.getElementById("app")).render(html`<${App}/>`);
+}
+</script>
+</body>
+</html>
