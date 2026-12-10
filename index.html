@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quit voice</title>
-<meta name="claude:search" content="A personal focus tool to keep open beside online poker tables. When the urge to quit a session, drift or relapse shows up, it walks through naming the urge, a timed delay, and a checklist of pre-approved exits, then shows a rotating card of the owner's own journal lines. It also has a running-bad mode with a 1–10 tilt scale, warning signs, steadying lines and a place to park fears, plus clean-day counters, a session clock with breaks, and an urge log. Dark felt-green and white card styling, like a dealer's table.">
+<meta name="claude:search" content="A personal focus tool to keep open beside online poker tables. When the urge to quit a session, drift or relapse shows up, it walks through naming the urge, a timed delay, and a checklist of pre-approved exits, then shows a rotating card of the owner's own journal lines. It also has a two-minute success-and-failure visualization with a daily if-then plan, a running-bad mode with a 1–10 tilt scale, warning signs, steadying lines and a place to park fears, plus clean-day counters, a session clock with breaks, and an urge log. Dark felt-green and white card styling, like a dealer's table.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -92,6 +92,12 @@ textarea{width:100%;min-height:120px;resize:vertical}
 .x{background:transparent;color:var(--mute);min-width:44px;padding:0;font-size:22px}
 .txt{flex:1;min-width:180px;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:8px 10px;min-height:44px}
 .lines p{margin:0 0 8px;font-weight:800;font-size:18px;line-height:1.3;padding-left:12px;border-left:4px solid var(--chip)}
+.vsteps{display:flex;flex-wrap:wrap;gap:6px}
+.vsteps span{border:2px solid var(--line);border-radius:999px;padding:2px 12px;font-size:14px;font-weight:600;color:var(--mute)}
+.vsteps span.on{border-color:var(--chip);color:var(--ink)}.vsteps span.done{opacity:.5}
+.scene{margin:0;padding:16px 18px;border-radius:12px;font-size:clamp(17px,2.2vw,20px);line-height:1.45;font-weight:600}
+.scene.win{background:var(--felt);color:var(--on)}
+.scene.lose{background:light-dark(#2a2a2a,#0d0d0d);color:#e6e6e6}
 details{margin-top:4px}summary{cursor:pointer;min-height:32px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}}
 </style>
@@ -383,9 +389,70 @@ function RunningBad(){
   </section>`;
 }
 
+const DEF_WIN="Morning on the Lower East Side. Coffee, a walk down Orchard to Grand. The bankroll is big enough that a downswing is a number, not a threat. Session at noon: 4 tables, high-stakes PLO, focused, no phone in the room. Afternoon at Equinox, evening with the people I love. I play present, structured, ego out of the way. The apartment is mine.";
+const DEF_LOSE="Ten years from now. Still loading trucks, body aching. NYC is a set of street names I used to visualize. The bankroll got built and burned twice. Evenings are a vape, a screen, and that 2023 feeling: in a nice circle, hating myself for not doing more. The journal is full of the same mantras and “less weed tomorrow.” This is the dream I once had.";
+const VSTEPS=[
+  {k:"win",t:"Success",sec:60,hint:"Eyes closed. See it, hear it, smell it. Where are you, who's there, how do you hold yourself?"},
+  {k:"lose",t:"Failure",sec:60,hint:"Concrete, not dramatic. Regret and lost time, not old trauma. Feel how ordinary the slide is."},
+  {k:"obs",t:"Obstacle",sec:0,hint:"What's most likely to knock you off course today?"},
+  {k:"plan",t:"If-then",sec:0,hint:"If [that obstacle shows up], then I will [specific action]."}
+];
+
+function Visualize(){
+  const [win,setWin]=useState(()=>store.get("qv.vwin.v1",DEF_WIN));
+  const [lose,setLose]=useState(()=>store.get("qv.vlose.v1",DEF_LOSE));
+  const [plans,setPlans]=useState(()=>store.get("qv.vplans.v1",[]));
+  const [step,setStep]=useState(-1);
+  const [end,setEnd]=useState(null);
+  const [obs,setObs]=useState("");
+  const [ifv,setIfv]=useState("");
+  const [edit,setEdit]=useState(false);
+  useEffect(()=>store.set("qv.vwin.v1",win),[win]);
+  useEffect(()=>store.set("qv.vlose.v1",lose),[lose]);
+  useEffect(()=>store.set("qv.vplans.v1",plans),[plans]);
+  useTick(!!end);
+  const s=step>=0?VSTEPS[step]:null;
+  const left=end?Math.max(0,(end-Date.now())/1000):0;
+  const go=i=>{setStep(i);const st=VSTEPS[i];setEnd(st&&st.sec?Date.now()+st.sec*1000:null)};
+  useEffect(()=>{if(end&&left<=0)go(step+1)},[end,left]);
+  const save=e=>{e.preventDefault();if(!ifv.trim())return;setPlans([{t:Date.now(),obs:obs.trim(),plan:ifv.trim()},...plans].slice(0,60));setStep(4);setObs("");setIfv("")};
+  const today=plans.find(p=>new Date(p.t).toDateString()===new Date().toDateString());
+  return html`<section class="card" aria-labelledby="v-h">
+    <h2 id="v-h">Visualize</h2>
+    <p class="mute" style=${{margin:"0 0 8px"}}>Two minutes. Success, then failure, then the obstacle and your plan. Every morning, and before any session where the quit voice is already loud.</p>
+    ${today&&step<0?html`<div class="verdict yes"><b>Today's plan:</b> ${today.plan}</div>`:null}
+    ${step<0?html`<div class="row" style=${{marginTop:"12px"}}><button class="btn" onClick=${()=>go(0)}>Start 2-minute visualization</button>
+      <button class="ghost" onClick=${()=>setEdit(!edit)}>${edit?"Done editing":"Edit scenes"}</button></div>`:null}
+    ${step>=0&&step<4?html`<div style=${{marginTop:"14px"}}>
+      <div class="vsteps">${VSTEPS.map((x,i)=>html`<span key=${x.k} class=${i===step?"on":i<step?"done":""}>${x.t}</span>`)}</div>
+      <p class="mute small" style=${{margin:"10px 0 6px"}}>${s.hint}</p>
+      ${s.k==="win"||s.k==="lose"?html`<blockquote class=${"scene "+s.k}>${s.k==="win"?win:lose}</blockquote>
+        <div class="timer"><div class="clock" style=${{fontSize:"40px"}}>${fmt(left)}</div>
+          <button class="ghost" onClick=${()=>go(step+1)}>Next</button></div>
+        <div class="bar"><i style=${{width:(100-left/s.sec*100)+"%"}}></i></div>`
+      :html`<form onSubmit=${save}>
+        <input class="txt" style=${{width:"100%"}} value=${obs} onInput=${e=>setObs(e.target.value)} placeholder="e.g. Tired after a 10-hour shift, wanting a reward" aria-label="Obstacle"/>
+        ${step===3?html`<input class="txt" style=${{width:"100%",marginTop:"8px"}} value=${ifv} onInput=${e=>setIfv(e.target.value)} placeholder="If I get home tired and want to smoke, then I shower, eat, and start a 20-minute session" aria-label="If-then plan" autoFocus/>`:null}
+        <div class="row" style=${{marginTop:"8px"}}>
+          ${step===2?html`<button class="btn" type="button" onClick=${()=>setStep(3)}>Next</button>`:html`<button class="btn" type="submit">Save today's plan</button>`}
+          <button class="ghost" type="button" onClick=${()=>{setStep(-1);setEnd(null)}}>Cancel</button></div>
+      </form>`}
+    </div>`:null}
+    ${step===4?html`<div class="verdict yes" style=${{marginTop:"12px"}}><b>Saved.</b> Now take the most meaningful step you can right now.
+      <div style=${{marginTop:"8px"}}><button class="ghost" onClick=${()=>setStep(-1)}>Close</button></div></div>`:null}
+    ${edit&&step<0?html`<div style=${{marginTop:"12px"}}>
+      <label class="small"><b>Success scene</b><textarea value=${win} onChange=${e=>setWin(e.target.value)}></textarea></label>
+      <label class="small" style=${{display:"block",marginTop:"10px"}}><b>Failure scene</b><textarea value=${lose} onChange=${e=>setLose(e.target.value)}></textarea></label>
+      <button class="ghost small" style=${{marginTop:"8px"}} onClick=${()=>{setWin(DEF_WIN);setLose(DEF_LOSE)}}>Reset to defaults</button></div>`:null}
+    ${plans.length&&step<0?html`<details style=${{marginTop:"12px"}}><summary class="small mute">Past plans (${plans.length})</summary>
+      ${plans.slice(0,14).map(p=>html`<div class="li small" key=${p.t} style=${{padding:"6px 0",display:"block"}}>
+        <span class="mute">${new Date(p.t).toLocaleDateString([], {weekday:"short",month:"short",day:"numeric"})}</span> · ${p.obs?html`<i>${p.obs}</i> → `:null}${p.plan}</div>`)}</details>`:null}
+  </section>`;
+}
+
 function App(){
   return html`<div class="grid">
-    <div><${Protocol}/><div style=${{marginTop:"20px"}}><${RunningBad}/></div><div style=${{marginTop:"20px"}}><${Quote}/></div><div style=${{marginTop:"20px"}}><${Log}/></div></div>
+    <div><${Protocol}/><div style=${{marginTop:"20px"}}><${Visualize}/></div><div style=${{marginTop:"20px"}}><${RunningBad}/></div><div style=${{marginTop:"20px"}}><${Quote}/></div><div style=${{marginTop:"20px"}}><${Log}/></div></div>
     <div><${Session}/><${Clean}/><${Why}/></div>
   </div>`;
 }
